@@ -28,8 +28,16 @@ jobs:
           test "$(sha256sum GGJPortfolioLab-Setup.exe | cut -d ' ' -f 1)" = "e1728346a1a9b0fc309124057f59e2bdaeea34138ae4a7b4576f6dd41cf6050a"
           test "$(stat -c %s GGJPortfolioLab-Setup.exe)" = "56405453"
           test "$(gh release view v0.11.0 --json isDraft --jq .isDraft)" = "true"
-          test "$(gh release view v0.11.0 --json assets --jq '.assets | length')" = "0"
-          gh release upload v0.11.0 GGJPortfolioLab-Setup.exe GGJPortfolioLab-Setup.exe.sha256
+          asset_count="$(gh release view v0.11.0 --json assets --jq '.assets | length')"
+          if [ "$asset_count" = "0" ]; then
+            gh release upload v0.11.0 GGJPortfolioLab-Setup.exe GGJPortfolioLab-Setup.exe.sha256
+          else
+            test "$asset_count" = "2"
+          fi
           test "$(gh release view v0.11.0 --json assets --jq '.assets | length')" = "2"
-          test "$(gh api repos/$GH_REPO/releases/tags/v0.11.0 --jq '.assets[] | select(.name == "GGJPortfolioLab-Setup.exe") | .digest')" = "sha256:e1728346a1a9b0fc309124057f59e2bdaeea34138ae4a7b4576f6dd41cf6050a"
+          # A draft without a published Git tag is addressed by its verified release ID.
+          test "$(gh api repos/$GH_REPO/releases/464563124 --jq .tag_name)" = "v0.11.0"
+          test "$(gh api repos/$GH_REPO/releases/464563124 --jq .draft)" = "true"
+          test "$(gh api repos/$GH_REPO/releases/464563124 --jq '.assets[] | select(.name == "GGJPortfolioLab-Setup.exe") | .digest')" = "sha256:e1728346a1a9b0fc309124057f59e2bdaeea34138ae4a7b4576f6dd41cf6050a"
+          test "$(gh api repos/$GH_REPO/releases/464563124 --jq '.assets[] | select(.name == "GGJPortfolioLab-Setup.exe.sha256") | .digest')" = "sha256:5a6aada15a35bd0032d4120d53dc4925ff577f3924cb50e3f90f4073410d2a41"
           gh release edit v0.11.0 --draft=false --latest
